@@ -54,7 +54,7 @@ def parse_requirements(path: str) -> list[tuple[str, str | None]]:
             version = None
             if "==" in name_part:
                 _, _, version = name_part.partition("==")
-                version = version.strip() or None
+                version = version.strip().split(maxsplit=1)[0] if version.strip() else None
             if name:
                 requirements.append((name, version))
     return requirements

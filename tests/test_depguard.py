@@ -56,6 +56,16 @@ class ParseRequirementsTests(unittest.TestCase):
             result = depguard.parse_requirements("requirements.txt")
         self.assertEqual(result, [("requests", "2.0")])
 
+    def test_strips_inline_comment_from_pinned_version(self):
+        # "django==4.0 # security pin" must pin 4.0, not send
+        # "4.0 # security pin" to OSV.dev (false negatives).
+        with mock.patch(
+            "builtins.open",
+            mock.mock_open(read_data="django==4.0 # security pin\n"),
+        ):
+            result = depguard.parse_requirements("requirements.txt")
+        self.assertEqual(result, [("django", "4.0")])
+
 
 class QueryOsvTests(unittest.TestCase):
     def test_returns_vulns(self):
