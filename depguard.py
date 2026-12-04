@@ -46,7 +46,7 @@ def parse_requirements(path: str) -> list[tuple[str, str | None]]:
             line = raw.strip()
             if not line or line.startswith("#") or line.startswith("-"):
                 continue
-            name_part = line.split(";")[0].strip()
+            name_part = line.split(";")[0].split("#", 1)[0].strip()
             match = _NAME_RE.match(name_part)
             if not match:
                 continue
