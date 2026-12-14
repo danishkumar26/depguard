@@ -83,6 +83,14 @@ def query_osv(name: str, version: str | None, ecosystem: str = "PyPI") -> list[d
         # HTML 500 pages, rate-limit pages, truncated bodies: fail closed like
         # an unreachable OSV.dev instead of surfacing a raw traceback.
         raise OSError(f"OSV.dev returned invalid JSON: {exc}") from exc
+    except UnicodeDecodeError as exc:
+        # OSV.dev must send valid UTF-8; fail closed on malformed bytes rather
+        # than surfacing a raw traceback.
+        raise OSError(f"OSV.dev returned invalid UTF-8: {exc}") from exc
+    if not isinstance(body, dict):
+        # OSV.dev must return an object; any other shape is a malformed
+        # external response. Fail closed instead of an AttributeError.
+        raise OSError(f"OSV.dev returned unexpected response: {type(body).__name__}")
     return body.get("vulns", [])
 
 

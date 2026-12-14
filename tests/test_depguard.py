@@ -108,6 +108,33 @@ class QueryOsvTests(unittest.TestCase):
             result = depguard.query_osv("nonexistent-pkg", "1.0")
         self.assertEqual(result, [])
 
+    def test_non_dict_body_raises_clean_error(self):
+        # OSV.dev must return an object; a bare list is a malformed external
+        # response and must fail closed instead of surfacing an AttributeError.
+        with mock.patch(
+            "depguard.urllib.request.urlopen",
+            return_value=_FakeResponse([1, 2, 3]),
+        ):
+            with self.assertRaises(OSError):
+                depguard.query_osv("requests", "2.28.0")
+
+    def test_invalid_utf8_raises_clean_error(self):
+        class _BadUtf8:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def read(self):
+                return b"\xff\xfe\x00invalid"
+
+        with mock.patch(
+            "depguard.urllib.request.urlopen", return_value=_BadUtf8()
+        ):
+            with self.assertRaises(OSError):
+                depguard.query_osv("requests", "2.28.0")
+
 
 class ScanTests(unittest.TestCase):
     def test_returns_empty_when_no_vulns(self):
