@@ -102,9 +102,7 @@ class QueryOsvTests(unittest.TestCase):
         error = urllib.error.HTTPError(
             "https://api.osv.dev/v1/query", 404, "Not Found", {}, None
         )
-        with mock.patch(
-            "depguard.urllib.request.urlopen", side_effect=error
-        ):
+        with mock.patch("depguard.urllib.request.urlopen", side_effect=error):
             result = depguard.query_osv("nonexistent-pkg", "1.0")
         self.assertEqual(result, [])
 
@@ -114,9 +112,8 @@ class QueryOsvTests(unittest.TestCase):
         with mock.patch(
             "depguard.urllib.request.urlopen",
             return_value=_FakeResponse([1, 2, 3]),
-        ):
-            with self.assertRaises(OSError):
-                depguard.query_osv("requests", "2.28.0")
+        ), self.assertRaises(OSError):
+            depguard.query_osv("requests", "2.28.0")
 
     def test_invalid_utf8_raises_clean_error(self):
         class _BadUtf8:
@@ -131,9 +128,8 @@ class QueryOsvTests(unittest.TestCase):
 
         with mock.patch(
             "depguard.urllib.request.urlopen", return_value=_BadUtf8()
-        ):
-            with self.assertRaises(OSError):
-                depguard.query_osv("requests", "2.28.0")
+        ), self.assertRaises(OSError):
+            depguard.query_osv("requests", "2.28.0")
 
 
 class ScanTests(unittest.TestCase):
@@ -163,36 +159,31 @@ class ScanTests(unittest.TestCase):
 class MainTests(unittest.TestCase):
     def _write(self, content):
         m = mock.mock_open(read_data=content)
-        with mock.patch("builtins.open", m):
-            with mock.patch(
-                "depguard.urllib.request.urlopen",
-                return_value=_FakeResponse({"vulns": []}),
-            ):
-                return depguard.main(["-"])
+        with mock.patch("builtins.open", m), mock.patch(
+            "depguard.urllib.request.urlopen",
+            return_value=_FakeResponse({"vulns": []}),
+        ):
+            return depguard.main(["-"])
 
     def test_exit_zero_when_clean(self):
         # "-" is not a real path; parse_requirements would fail. Use a real file.
         with mock.patch(
             "builtins.open", mock.mock_open(read_data="requests==2.28.0\n")
+        ), mock.patch(
+            "depguard.urllib.request.urlopen",
+            return_value=_FakeResponse({"vulns": []}),
         ):
-            with mock.patch(
-                "depguard.urllib.request.urlopen",
-                return_value=_FakeResponse({"vulns": []}),
-            ):
-                code = depguard.main(["requirements.txt"])
+            code = depguard.main(["requirements.txt"])
         self.assertEqual(code, 0)
 
     def test_exit_nonzero_when_vulns(self):
         with mock.patch(
             "builtins.open", mock.mock_open(read_data="requests==2.28.0\n")
+        ), mock.patch(
+            "depguard.urllib.request.urlopen",
+            return_value=_FakeResponse({"vulns": [{"id": "GHSA-x", "summary": "s"}]}),
         ):
-            with mock.patch(
-                "depguard.urllib.request.urlopen",
-                return_value=_FakeResponse(
-                    {"vulns": [{"id": "GHSA-x", "summary": "s"}]}
-                ),
-            ):
-                code = depguard.main(["requirements.txt"])
+            code = depguard.main(["requirements.txt"])
         self.assertEqual(code, 1)
 
     def test_exit_error_when_unreadable(self):
@@ -202,12 +193,11 @@ class MainTests(unittest.TestCase):
     def test_exit_error_when_osv_unreachable(self):
         with mock.patch(
             "builtins.open", mock.mock_open(read_data="requests==2.28.0\n")
+        ), mock.patch(
+            "depguard.urllib.request.urlopen",
+            side_effect=urllib.error.URLError("dns failure"),
         ):
-            with mock.patch(
-                "depguard.urllib.request.urlopen",
-                side_effect=urllib.error.URLError("dns failure"),
-            ):
-                code = depguard.main(["requirements.txt"])
+            code = depguard.main(["requirements.txt"])
         self.assertEqual(code, 2)
 
     def test_exit_error_when_osv_returns_invalid_json(self):
@@ -225,11 +215,8 @@ class MainTests(unittest.TestCase):
 
         with mock.patch(
             "builtins.open", mock.mock_open(read_data="requests==2.28.0\n")
-        ):
-            with mock.patch(
-                "depguard.urllib.request.urlopen", return_value=_BadResponse()
-            ):
-                code = depguard.main(["requirements.txt"])
+        ), mock.patch("depguard.urllib.request.urlopen", return_value=_BadResponse()):
+            code = depguard.main(["requirements.txt"])
         self.assertEqual(code, 2)
 
 
