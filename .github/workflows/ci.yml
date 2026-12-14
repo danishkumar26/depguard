@@ -30,6 +30,21 @@ jobs:
           printf 'requests==2.28.0\nflask==2.0.0\n' > /tmp/reqs.txt
           python depguard.py /tmp/reqs.txt || true
 
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install ruff
+        run: pip install ruff
+      - name: Check lint
+        run: ruff check depguard.py tests/
+      - name: Check formatting
+        run: ruff format --check depguard.py tests/
+
   docker:
     runs-on: ubuntu-latest
     steps:
